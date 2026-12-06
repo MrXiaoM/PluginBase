@@ -23,6 +23,7 @@
  */
 package top.mrxiaom.pluginbase.utils.adventure.sparrow.message.tag.standard;
 
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.Style;
 import net.kyori.adventure.text.format.TextColor;
@@ -60,10 +61,15 @@ public class ColorTagResolver implements TagResolver, SerializableResolver.Singl
     });
 
     private static final Map<String, TextColor> COLOR_ALIASES = new HashMap<>();
+    private static final Map<NamedTextColor, Tag> NAMED_COLOR_TAGS = new HashMap<>();
 
     static {
         COLOR_ALIASES.put("dark_grey", NamedTextColor.DARK_GRAY);
         COLOR_ALIASES.put("grey", NamedTextColor.GRAY);
+        for (final String name : NamedTextColor.NAMES.keys()) {
+            final NamedTextColor color = NamedTextColor.NAMES.value(name);
+            NAMED_COLOR_TAGS.put(color, Tag.inserting(Component.text("", color)));
+        }
     }
 
     private static boolean isColorOrAbbreviation(final String name) {
@@ -105,6 +111,9 @@ public class ColorTagResolver implements TagResolver, SerializableResolver.Singl
         }
 
         final TextColor color = resolveColor(colorName, ctx);
+        if (color instanceof NamedTextColor) {
+            return NAMED_COLOR_TAGS.get((NamedTextColor) color);
+        }
         return Tag.styling(color);
     }
 

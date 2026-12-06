@@ -23,6 +23,7 @@
  */
 package top.mrxiaom.pluginbase.utils.adventure.sparrow.message.internal.parser.match;
 
+import org.jetbrains.annotations.Nullable;
 import top.mrxiaom.pluginbase.utils.adventure.sparrow.message.internal.TagInternals;
 import top.mrxiaom.pluginbase.utils.adventure.sparrow.message.internal.parser.Token;
 import top.mrxiaom.pluginbase.utils.adventure.sparrow.message.internal.parser.TokenParser;
@@ -45,7 +46,7 @@ import static top.mrxiaom.pluginbase.utils.adventure.sparrow.message.internal.pa
  * @since 4.10.0
  */
 public final class StringResolvingMatchedTokenConsumer extends MatchedTokenConsumer<String> {
-    private final StringBuilder builder;
+    private @Nullable StringBuilder builder;
     private final TagProvider tagProvider;
 
     /**
@@ -60,7 +61,6 @@ public final class StringResolvingMatchedTokenConsumer extends MatchedTokenConsu
             final TagProvider tagProvider
     ) {
         super(input);
-        this.builder = new StringBuilder(input.length());
         this.tagProvider = tagProvider;
     }
 
@@ -68,51 +68,51 @@ public final class StringResolvingMatchedTokenConsumer extends MatchedTokenConsu
     public void accept(final int start, final int end, final TokenType tokenType) {
         super.accept(start, end, tokenType);
 
-        if (tokenType != TokenType.OPEN_TAG) {
-            // just add it normally, we don't care about other tags
-            this.builder.append(this.input, start, end);
-        } else {
-            // well, now we need to work out if it's a tag or a placeholder!
-            final String match = this.input.substring(start, end);
-            final String cleanup = this.input.substring(start + 1, end - 1);
-
-            final int index = cleanup.indexOf(SEPARATOR);
-            final String tag = index == -1 ? cleanup : cleanup.substring(0, index);
+        if (tokenType == TokenType.OPEN_TAG) {
+            int nameEnd = start + 1;
+            while (nameEnd < end - 1 && this.input.charAt(nameEnd) != SEPARATOR) {
+                nameEnd++;
+            }
+            final String tag = this.input.substring(start + 1, nameEnd);
 
             // we might care if it's a valid tag!
             if (TagInternals.sanitizeAndCheckValidTagName(tag)) {
                 final String sanitized = TokenParser.TagProvider.sanitizePlaceholderName(tag);
-                if (!this.tagProvider.mayProducePreProcess(sanitized)) {
-                    // no resolver can produce a pre-process tag for this name — pass through verbatim
-                    // without spending any resolution work on it
-                    this.builder.append(match);
-                    return;
-                }
-                final List<Token> tokens = tokenize(match, false);
-                final List<TagPart> parts = new ArrayList<>();
-                final List<Token> childs = tokens.isEmpty() ? null : tokens.get(0).childTokens();
-                if (childs != null) {
-                    for (int i = 1; i < childs.size(); i++) {
-                        parts.add(new TagPart(match, childs.get(i), this.tagProvider));
+                if (this.tagProvider.mayProducePreProcess(sanitized)) {
+                    final String match = this.input.substring(start, end);
+                    final List<Token> tokens = tokenize(match, false);
+                    final List<Token> childs = tokens.isEmpty() ? null : tokens.get(0).childTokens();
+                    final List<TagPart> parts = new ArrayList<>(childs == null ? 0 : Math.max(0, childs.size() - 1));
+                    if (childs != null) {
+                        for (int i = 1; i < childs.size(); i++) {
+                            parts.add(new TagPart(match, childs.get(i), this.tagProvider));
+                        }
                     }
-                }
-                // we might care if it's a pre-process!
-                final Tag replacement = this.tagProvider.resolve(sanitized, parts, tokens.get(0));
-
-                if (replacement instanceof PreProcess) {
-                    PreProcess preProcess = (PreProcess) replacement;
-                    this.builder.append(Objects.requireNonNull(preProcess.value(), "PreProcess replacements cannot return null"));
-                    return;
+                    final Tag replacement = this.tagProvider.resolve(sanitized, parts, tokens.isEmpty() ? null : tokens.get(0));
+                    if (replacement instanceof PreProcess) {
+                        PreProcess preProcess = (PreProcess) replacement;
+                        final String value = Objects.requireNonNull(preProcess.value(), "PreProcess replacements cannot return null");
+                        if (value.length() != end - start || !this.input.regionMatches(start, value, 0, value.length())) {
+                            // Preserve the original prefix until the first replacement changes the input.
+                            if (this.builder == null) {
+                                this.builder = new StringBuilder(this.input.length());
+                                this.builder.append(this.input, 0, start);
+                            }
+                            this.builder.append(value);
+                            return;
+                        }
+                    }
                 }
             }
 
-            // if we get here, the placeholder wasn't found or was null
-            this.builder.append(match);
+            if (this.builder != null) {
+                this.builder.append(this.input, start, end);
+            }
         }
     }
 
     @Override
     public String result() {
-        return this.builder.toString();
+        return this.builder == null ? this.input : this.builder.toString();
     }
 }

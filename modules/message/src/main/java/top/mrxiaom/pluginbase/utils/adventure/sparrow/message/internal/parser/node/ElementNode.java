@@ -41,7 +41,7 @@ public class ElementNode implements Node {
     private final @Nullable ElementNode parent;
     private final @Nullable Token token;
     private final String sourceMessage;
-    private final List<ElementNode> children = new ArrayList<>();
+    private @Nullable List<ElementNode> children;
 
     /**
      * Creates a new element node.
@@ -96,7 +96,11 @@ public class ElementNode implements Node {
      */
     @Override
     public List<ElementNode> children() {
-        return new ArrayList<>(this.children);
+        return this.children == null ? new ArrayList<>() : new ArrayList<>(this.children);
+    }
+
+    public boolean hasChildren() {
+        return this.children != null && !this.children.isEmpty();
     }
 
     /**
@@ -106,6 +110,9 @@ public class ElementNode implements Node {
      * @since 4.10.0
      */
     public List<ElementNode> unsafeChildren() {
+        if (this.children == null) {
+            this.children = new ArrayList<>(2);
+        }
         return this.children;
     }
 
@@ -118,18 +125,19 @@ public class ElementNode implements Node {
      * @since 4.10.0
      */
     public void addChild(final ElementNode childNode) {
-        final int last = this.children.size() - 1;
-        if (!(childNode instanceof TextNode) || this.children.isEmpty() || !(this.children.get(last) instanceof TextNode)) {
-            this.children.add(childNode);
+        final List<ElementNode> children = this.unsafeChildren();
+        final int last = children.size() - 1;
+        if (!(childNode instanceof TextNode) || children.isEmpty() || !(children.get(last) instanceof TextNode)) {
+            children.add(childNode);
         } else {
-            final TextNode lastNode = (TextNode) this.children.remove(last);
+            final TextNode lastNode = (TextNode) children.remove(last);
             if (lastNode.token().endIndex() == childNode.token().startIndex()) {
                 final Token replace = new Token(lastNode.token().startIndex(), childNode.token().endIndex(), TokenType.TEXT);
-                this.children.add(new TextNode(this, replace, lastNode.sourceMessage()));
+                children.add(new TextNode(this, replace, lastNode.sourceMessage()));
             } else {
                 // These nodes aren't adjacent in the string, so put the last one back
-                this.children.add(lastNode);
-                this.children.add(childNode);
+                children.add(lastNode);
+                children.add(childNode);
             }
         }
     }
@@ -145,8 +153,10 @@ public class ElementNode implements Node {
     public StringBuilder buildToString(final StringBuilder sb, final int indent) {
         final char[] in = this.ident(indent);
         sb.append(in).append("Node {\n");
-        for (final ElementNode child : this.children) {
-            child.buildToString(sb, indent + 1);
+        if (this.children != null) {
+            for (final ElementNode child : this.children) {
+                child.buildToString(sb, indent + 1);
+            }
         }
         sb.append(in).append("}\n");
         return sb;

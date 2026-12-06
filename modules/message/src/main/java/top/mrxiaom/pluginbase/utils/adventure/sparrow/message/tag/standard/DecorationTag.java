@@ -23,6 +23,7 @@
  */
 package top.mrxiaom.pluginbase.utils.adventure.sparrow.message.tag.standard;
 
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.format.TextDecoration.State;
 import top.mrxiaom.pluginbase.utils.adventure.sparrow.message.Context;
@@ -55,6 +56,19 @@ public final class DecorationTag {
     private static final String OBF = "obf";
     private static final String ST = "st";
     private static final String U = "u";
+    private static final Tag[] ENABLED_TAGS;
+    private static final Tag[] DISABLED_TAGS;
+
+    static {
+        final TextDecoration[] decorations = TextDecoration.values();
+        ENABLED_TAGS = new Tag[decorations.length];
+        DISABLED_TAGS = new Tag[decorations.length];
+        for (final TextDecoration decoration : decorations) {
+            ENABLED_TAGS[decoration.ordinal()] = Tag.inserting(Component.empty().decoration(decoration, true));
+            DISABLED_TAGS[decoration.ordinal()] = Tag.inserting(Component.empty().decoration(decoration, false));
+        }
+    }
+
     static final Map<TextDecoration, TagResolver> RESOLVERS = Stream.of(
                     resolvers(TextDecoration.OBFUSCATED, OBF),
                     resolvers(TextDecoration.BOLD, B),
@@ -94,11 +108,11 @@ public final class DecorationTag {
     static Tag create(final TextDecoration toApply, final ArgumentQueue args, final Context ctx) {
         final boolean flag = !args.hasNext() || !args.pop().isFalse();
 
-        return Tag.styling(toApply.withState(flag));
+        return flag ? ENABLED_TAGS[toApply.ordinal()] : DISABLED_TAGS[toApply.ordinal()];
     }
 
     static Tag createNegated(final TextDecoration toApply) {
-        return Tag.styling(toApply.withState(false));
+        return DISABLED_TAGS[toApply.ordinal()];
     }
 
     static StyleClaim<TextDecoration.State> claim(final TextDecoration decoration, final BiConsumer<TextDecoration.State, TokenEmitter> emitable) {

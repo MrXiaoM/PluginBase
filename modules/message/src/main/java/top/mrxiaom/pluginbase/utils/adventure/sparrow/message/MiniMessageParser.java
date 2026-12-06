@@ -234,6 +234,11 @@ public class MiniMessageParser {
 
     Component parseFormat(final ContextImpl context) {
         final ElementNode root = this.parseToTree(context);
+        if (context.postProcessor() == MiniMessageImpl.DEFAULT_COMPACTING_METHOD && context.debugOutput() == null
+                && root.hasChildren() && root.unsafeChildren().size() == 1) {
+            // Default compaction removes the unstyled root wrapper; avoid building it first.
+            return this.treeToComponent(root.unsafeChildren().get(0), context).compact();
+        }
         return Objects.requireNonNull(context.postProcessor().apply(this.treeToComponent(root, context)), "Post-processor must not return null");
     }
 
@@ -262,13 +267,20 @@ public class MiniMessageParser {
             }
         }
 
-        if (!node.unsafeChildren().isEmpty()) {
-            final List<Component> children = new ArrayList<>(comp.children().size() + node.children().size());
-            children.addAll(comp.children());
-            for (final ElementNode child : node.unsafeChildren()) {
-                children.add(this.treeToComponent(child, context));
+        if (node.hasChildren()) {
+            final List<ElementNode> nodeChildren = node.unsafeChildren();
+            if (nodeChildren.size() == 1 && comp.children().isEmpty()) {
+                List<Component> child = new ArrayList<>();
+                child.add(this.treeToComponent(nodeChildren.get(0), context));
+                comp = comp.children(child);
+            } else {
+                final List<Component> children = new ArrayList<>(comp.children().size() + nodeChildren.size());
+                children.addAll(comp.children());
+                for (final ElementNode child : nodeChildren) {
+                    children.add(this.treeToComponent(child, context));
+                }
+                comp = comp.children(children);
             }
-            comp = comp.children(children);
         }
 
         // special case for gradient and stuff
@@ -290,15 +302,26 @@ public class MiniMessageParser {
 
     private void visitModifying(final Modifying modTransformation, final ElementNode node, final int depth) {
         modTransformation.visit(node, depth);
-        for (final ElementNode child : node.unsafeChildren()) {
-            this.visitModifying(modTransformation, child, depth + 1);
+        if (node.hasChildren()) {
+            for (final ElementNode child : node.unsafeChildren()) {
+                this.visitModifying(modTransformation, child, depth + 1);
+            }
         }
     }
 
     private Component handleModifying(final Modifying modTransformation, final Component current, final int depth) {
         Component newComp = modTransformation.apply(current, depth);
-        for (final Component child : current.children()) {
-            newComp = newComp.append(this.handleModifying(modTransformation, child, depth + 1));
+        final List<Component> oldChildren = current.children();
+        if (oldChildren.size() == 1) {
+            return newComp.append(this.handleModifying(modTransformation, oldChildren.get(0), depth + 1));
+        }
+        if (!oldChildren.isEmpty()) {
+            final List<Component> children = new ArrayList<>(newComp.children().size() + oldChildren.size());
+            children.addAll(newComp.children());
+            for (final Component child : oldChildren) {
+                children.add(this.handleModifying(modTransformation, child, depth + 1));
+            }
+            newComp = newComp.children(children);
         }
         return newComp;
     }

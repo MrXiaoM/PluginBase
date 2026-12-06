@@ -405,7 +405,7 @@ public final class TokenParser {
                         break;
                     }
 
-                    final TagNode tagNode = new TagNode(node, token, message, tagProvider);
+                    final TagNode tagNode = new TagNode(node, token, message, tagProvider, tagName);
                     // fused lookup: one resolve per tag, no separate has() scan
                     final Tag tag = tagProvider.resolve(tagNode);
                     if (tag == null) {
@@ -739,9 +739,10 @@ public final class TokenParser {
          * @since 4.10.0
          */
         default @Nullable Tag resolve(final TagNode node) {
+            final List<TagPart> parts = node.parts();
             return this.resolve(
                     sanitizePlaceholderName(node.name()),
-                    node.parts().subList(1, node.parts().size()),
+                    parts.size() == 1 ? Collections.emptyList() : parts.subList(1, parts.size()),
                     node.token()
             );
         }

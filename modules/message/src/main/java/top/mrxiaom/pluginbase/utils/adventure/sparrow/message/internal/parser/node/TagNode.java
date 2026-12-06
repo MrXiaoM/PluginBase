@@ -57,8 +57,18 @@ public final class TagNode extends ElementNode {
             final String sourceMessage,
             final TokenParser.TagProvider tagProvider
     ) {
+        this(parent, token, sourceMessage, tagProvider, null);
+    }
+
+    public TagNode(
+            final ElementNode parent,
+            final Token token,
+            final String sourceMessage,
+            final TokenParser.TagProvider tagProvider,
+            final @Nullable String validatedName
+    ) {
         super(parent, token, sourceMessage);
-        this.parts = genParts(token, sourceMessage, tagProvider);
+        this.parts = genParts(token, sourceMessage, tagProvider, validatedName);
 
         // Assert the tag node has parts.
         if (this.parts.isEmpty()) {
@@ -69,13 +79,19 @@ public final class TagNode extends ElementNode {
     private static List<TagPart> genParts(
             final Token token,
             final String sourceMessage,
-            final TokenParser.TagProvider tagProvider
+            final TokenParser.TagProvider tagProvider,
+            final @Nullable String validatedName
     ) {
-        final ArrayList<TagPart> parts = new ArrayList<>();
+        final List<Token> childTokens = token.childTokens();
+        final ArrayList<TagPart> parts = new ArrayList<>(childTokens == null ? 0 : childTokens.size());
 
-        if (token.childTokens() != null) {
-            for (final Token childToken : token.childTokens()) {
-                parts.add(new TagPart(sourceMessage, childToken, tagProvider));
+        if (childTokens != null) {
+            for (int i = 0; i < childTokens.size(); i++) {
+                final Token childToken = childTokens.get(i);
+                // Validated names contain no quotes, escapes or nested tags.
+                parts.add(i == 0 && validatedName != null
+                        ? new TagPart(validatedName, childToken)
+                        : new TagPart(sourceMessage, childToken, tagProvider));
             }
         }
 

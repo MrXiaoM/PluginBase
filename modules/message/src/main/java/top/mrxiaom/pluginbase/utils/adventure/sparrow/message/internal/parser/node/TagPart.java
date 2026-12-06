@@ -26,6 +26,7 @@ package top.mrxiaom.pluginbase.utils.adventure.sparrow.message.internal.parser.n
 import top.mrxiaom.pluginbase.utils.adventure.sparrow.message.internal.parser.Token;
 import top.mrxiaom.pluginbase.utils.adventure.sparrow.message.internal.parser.TokenParser;
 import top.mrxiaom.pluginbase.utils.adventure.sparrow.message.tag.Tag;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Represents an inner part of a tag.
@@ -33,8 +34,15 @@ import top.mrxiaom.pluginbase.utils.adventure.sparrow.message.tag.Tag;
  * @since 4.10.0
  */
 public final class TagPart implements Tag.Argument {
-    private final String value;
+    private volatile @Nullable String value;
+    private final @Nullable String sourceMessage;
     private final Token token;
+
+    TagPart(final String value, final Token token) {
+        this.value = value;
+        this.sourceMessage = null;
+        this.token = token;
+    }
 
     /**
      * Constructs a new tag part.
@@ -49,13 +57,14 @@ public final class TagPart implements Tag.Argument {
             final Token token,
             final TokenParser.TagProvider tagResolver
     ) {
-        String v = unquoteAndEscape(sourceMessage, token.startIndex(), token.endIndex());
-        if (tagResolver.anyPreProcess()) {
-            v = TokenParser.resolvePreProcessTags(v, tagResolver);
-        }
-
-        this.value = v;
         this.token = token;
+        if (tagResolver.anyPreProcess()) {
+            // Preprocessing can invoke resolvers or throw, so retain its eager evaluation order.
+            this.value = TokenParser.resolvePreProcessTags(unquoteAndEscape(sourceMessage, token.startIndex(), token.endIndex()), tagResolver);
+            this.sourceMessage = null;
+        } else {
+            this.sourceMessage = sourceMessage;
+        }
     }
 
     /**
@@ -102,7 +111,12 @@ public final class TagPart implements Tag.Argument {
      */
     @Override
     public String value() {
-        return this.value;
+        String value = this.value;
+        if (value == null) {
+            value = unquoteAndEscape(this.sourceMessage, this.token.startIndex(), this.token.endIndex());
+            this.value = value;
+        }
+        return value;
     }
 
     /**
@@ -117,6 +131,6 @@ public final class TagPart implements Tag.Argument {
 
     @Override
     public String toString() {
-        return this.value;
+        return this.value();
     }
 }
