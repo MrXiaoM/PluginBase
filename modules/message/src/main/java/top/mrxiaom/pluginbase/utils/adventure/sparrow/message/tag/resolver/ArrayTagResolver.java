@@ -60,6 +60,15 @@ final class ArrayTagResolver implements TagResolver, Removable, SerializableReso
     }
 
     @Override
+    public TagResolver copyForEditing() {
+        final TagResolver[] copies = this.resolvers.clone();
+        for (int i = 0; i < copies.length; i++) {
+            copies[i] = copies[i].copyForEditing();
+        }
+        return new ArrayTagResolver(copies);
+    }
+
+    @Override
     public void remove(String tagName) {
         boolean changed = false;
         for (int i = 0; i < resolvers.length; i++) {

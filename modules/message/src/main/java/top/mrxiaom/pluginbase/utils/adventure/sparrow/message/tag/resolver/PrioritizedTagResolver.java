@@ -42,6 +42,11 @@ public final class PrioritizedTagResolver implements TagResolver, Removable {
     }
 
     @Override
+    public TagResolver copyForEditing() {
+        return new PrioritizedTagResolver(this.primary.copyForEditing(), this.secondary.copyForEditing());
+    }
+
+    @Override
     public void remove(String tagName) {
         if (primary.has(tagName)) {
             if (primary instanceof Removable) {

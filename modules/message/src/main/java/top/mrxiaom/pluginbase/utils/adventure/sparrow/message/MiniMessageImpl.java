@@ -231,7 +231,7 @@ class MiniMessageImpl implements MiniMessage {
         @Override
         public Builder editTags(final Consumer<TagResolver.Builder> adder) {
             requireNonNull(adder, "adder");
-            final TagResolver.Builder builder = TagResolver.builder().resolver(this.tagResolver);
+            final TagResolver.Builder builder = TagResolver.builder().resolver(this.tagResolver.copyForEditing());
             adder.accept(builder);
             this.tagResolver = builder.build();
             return this;

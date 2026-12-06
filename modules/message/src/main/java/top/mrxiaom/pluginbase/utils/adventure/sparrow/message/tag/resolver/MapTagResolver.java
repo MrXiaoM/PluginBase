@@ -26,6 +26,7 @@ package top.mrxiaom.pluginbase.utils.adventure.sparrow.message.tag.resolver;
 import top.mrxiaom.pluginbase.utils.adventure.sparrow.message.tag.Tag;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
@@ -42,6 +43,11 @@ public class MapTagResolver implements TagResolver.WithoutArguments, Removable, 
 
     public void tagMap(Map<String, ? extends Tag> tagMap) {
         this.tagMap = tagMap;
+    }
+
+    @Override
+    public MapTagResolver copyForEditing() {
+        return new MapTagResolver(new HashMap<>(this.tagMap));
     }
 
     @Override

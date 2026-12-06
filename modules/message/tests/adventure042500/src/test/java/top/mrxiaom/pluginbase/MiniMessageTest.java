@@ -20,6 +20,11 @@ public class MiniMessageTest {
     }
 
     @Test
+    public void removingItemTagsDoesNotChangeChat() {
+        shared.removingItemTagsDoesNotChangeChat();
+    }
+
+    @Test
     public void componentReferences() {
         shared.componentReferences();
     }

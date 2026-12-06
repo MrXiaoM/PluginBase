@@ -31,6 +31,8 @@ import top.mrxiaom.pluginbase.utils.adventure.sparrow.message.internal.serialize
 import top.mrxiaom.pluginbase.utils.adventure.sparrow.message.tag.Tag;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
 
@@ -59,6 +61,18 @@ final class CompiledTagResolver implements TagResolver, SerializableResolver, Re
         this.dynamic = dynamic;
         this.anyPreProcess = anyPreProcess;
         this.serializers = SerializationResolvers.unique(dispatch.values(), dynamic);
+    }
+
+    @Override
+    public TagResolver copyForEditing() {
+        final Map<TagResolver, TagResolver> copies = new IdentityHashMap<>();
+        final Map<String, TagResolver> dispatchCopy = new HashMap<>(this.dispatch);
+        dispatchCopy.replaceAll((name, resolver) -> copies.computeIfAbsent(resolver, TagResolver::copyForEditing));
+        final TagResolver[] dynamicCopy = this.dynamic.clone();
+        for (int i = 0; i < dynamicCopy.length; i++) {
+            dynamicCopy[i] = copies.computeIfAbsent(dynamicCopy[i], TagResolver::copyForEditing);
+        }
+        return new CompiledTagResolver(dispatchCopy, dynamicCopy, this.anyPreProcess);
     }
 
     @Override

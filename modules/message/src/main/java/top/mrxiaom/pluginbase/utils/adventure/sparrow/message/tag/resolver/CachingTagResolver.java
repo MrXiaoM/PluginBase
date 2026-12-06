@@ -54,6 +54,13 @@ final class CachingTagResolver implements TagResolver.WithoutArguments, Removabl
     }
 
     @Override
+    public TagResolver.WithoutArguments copyForEditing() {
+        final CachingTagResolver copy = new CachingTagResolver(this.resolver.copyForEditing());
+        copy.cache.putAll(this.cache);
+        return copy;
+    }
+
+    @Override
     public void remove(String tagName) {
         this.cache.remove(tagName);
         if (resolver instanceof Removable) {

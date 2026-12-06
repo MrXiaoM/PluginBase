@@ -1,8 +1,15 @@
 package top.mrxiaom.pluginbase;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.TextDecoration;
 import top.mrxiaom.pluginbase.api.IAdventureHandler;
 import top.mrxiaom.pluginbase.api.message.ITagSerializer;
 import top.mrxiaom.pluginbase.utils.adventure.DefaultAdventureHandler;
+import top.mrxiaom.pluginbase.utils.adventure.SparrowMiniMessage;
+
+import java.util.Arrays;
 
 public class MiniMessageTestShared {
     private final IAdventureHandler handler = new DefaultAdventureHandler(null);
@@ -21,6 +28,40 @@ public class MiniMessageTestShared {
 
     public void interactiveEvents() {
         test("Click event, hover event and insertion", "<click:run_command:'/say hello'><hover:show_text:'<yellow>Something to show</yellow>'><insertion:inserted>Interaction text</insertion></hover></click>");
+    }
+
+    public void removingItemTagsDoesNotChangeChat() {
+        String input = "<click:run_command:'/say hello'><hover:show_text:'提示'>点击这里</hover></click>";
+        Component interactive = Component.text("点击这里")
+                .clickEvent(ClickEvent.runCommand("/say hello"))
+                .hoverEvent(Component.text("提示").decoration(TextDecoration.ITALIC, false))
+                .decoration(TextDecoration.ITALIC, false);
+        ITagSerializer chat = handler.miniMessage();
+        if (!(chat instanceof SparrowMiniMessage)) {
+            throw new AssertionError("此测试必须使用 Sparrow 解析器");
+        }
+        assertComponent("初始化物品解析器前的聊天消息", interactive, chat.deserialize(input));
+
+        ITagSerializer.Builder itemBuilder = handler.builder();
+        ITagSerializer beforeEdit = itemBuilder.build();
+        // 与 AdventureItemStack.init 使用相同的标签编辑。
+        ITagSerializer item = itemBuilder.editTags(tags -> tags.removeTags(Arrays.asList("hover", "click"))).build();
+
+        assertComponent("初始化物品解析器后的聊天消息", interactive, chat.deserialize(input));
+        assertComponent("复用构建器不影响已构建的解析器", interactive, beforeEdit.deserialize(input));
+        assertComponent("新建聊天解析器", interactive, handler.builder().build().deserialize(input));
+        assertComponent("物品解析器仍禁用点击和悬浮标签", Component.text(input).decoration(TextDecoration.ITALIC, false), item.deserialize(input));
+    }
+
+    private static void assertComponent(String name, Component expected, Component actual) {
+        Component compacted = actual.compact();
+        HoverEvent<?> hover = compacted.hoverEvent();
+        if (hover != null && hover.action() == HoverEvent.Action.SHOW_TEXT) {
+            compacted = compacted.hoverEvent(((Component) hover.value()).compact());
+        }
+        if (!expected.equals(compacted)) {
+            throw new AssertionError(name + "：预期 " + expected + "，实际 " + compacted);
+        }
     }
 
     public void componentReferences() {

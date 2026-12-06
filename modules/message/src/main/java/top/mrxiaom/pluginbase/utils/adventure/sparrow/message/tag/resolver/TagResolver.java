@@ -261,6 +261,11 @@ public interface TagResolver {
      */
     boolean has(final String name);
 
+    @ApiStatus.Internal
+    default TagResolver copyForEditing() {
+        return this;
+    }
+
     /**
      * Contribute every statically known tag name handled by this resolver to the provided sink.
      *
@@ -360,6 +365,12 @@ public interface TagResolver {
      */
     @FunctionalInterface
     interface WithoutArguments extends TagResolver {
+        @Override
+        @ApiStatus.Internal
+        default WithoutArguments copyForEditing() {
+            return this;
+        }
+
         /**
          * Resolve a tag based only on the provided name.
          *
