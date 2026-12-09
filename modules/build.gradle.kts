@@ -24,7 +24,7 @@ subprojects {
     )
     setupLibraries(
         key="nbt-api",
-        "de.tr7zw:item-nbt-api:2.16.1",
+        "de.tr7zw:item-nbt-api:2.16.2",
     )
     setupLibraries(
         key="adventure",
