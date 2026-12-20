@@ -1,10 +1,13 @@
 
 repositories {
-    maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://artifactory.papermc.io/artifactory/releases/")
+    maven("https://artifactory.papermc.io/artifactory/universe/") {
+        mavenContent { includeGroup("com.mojang") }
+    }
 }
 
 dependencies {
-    compileOnly("dev.folia:folia-api:1.21.11-R0.1-SNAPSHOT")
+    compileOnly("io.papermc.paper:paper-api:26.4.1.build.76-alpha")
     implementation(project(":modules:library"))
 }
 

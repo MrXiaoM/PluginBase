@@ -19,7 +19,6 @@ allprojects {
         maven("https://repo.codemc.io/repository/maven-public/")
 
         maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
-        maven("https://repo.helpch.at/releases/")
         maven("https://repo.rosewooddev.io/repository/public/")
         maven("https://jitpack.io/")
     }

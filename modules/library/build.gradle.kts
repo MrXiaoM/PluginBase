@@ -10,8 +10,11 @@ buildConfig {
     buildConfigField("java.time.Instant", "BUILD_TIME", "java.time.Instant.ofEpochSecond(${System.currentTimeMillis() / 1000L}L)")
 }
 repositories {
-    maven("https://repo.papermc.io/repository/maven-public/") {
+    maven("https://artifactory.papermc.io/artifactory/universe/") {
         mavenContent { includeGroup("com.mojang") }
+    }
+    maven("https://repo.helpch.at/releases/") {
+        mavenContent { includeGroup("me.clip") }
     }
 }
 
