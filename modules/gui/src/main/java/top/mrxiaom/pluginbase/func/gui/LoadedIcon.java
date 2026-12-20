@@ -73,6 +73,10 @@ public class LoadedIcon {
      */
     public boolean hideTooltip;
     /**
+     * 物品描述是否自动换行
+     */
+    public boolean tooltipSplitLines;
+    /**
      * 物品标记，用于隐藏属性等等
      */
     public List<ItemFlag> itemFlags;
@@ -132,6 +136,7 @@ public class LoadedIcon {
         this.itemModel = current.getString("item-model", null);
         this.tooltipStyle = current.getString("tooltip-style", null);
         this.hideTooltip = current.getBoolean("hide-tooltip", false);
+        this.tooltipSplitLines = current.getBoolean("tooltip-split-lines", false);
         this.itemFlags = new ArrayList<>();
         for (String input : current.getStringList("item-flags")) {
             ItemFlag flag = Util.valueOr(ItemFlag.class, input, null);
@@ -318,6 +323,7 @@ public class LoadedIcon {
         if (hideTooltip) {
             ItemStackUtil.setHideTooltip(item, true);
         }
+        ItemStackUtil.setTooltipSplitLines(item, tooltipSplitLines);
         if (!nbtStrings.isEmpty() || !nbtInts.isEmpty()) {
             NBT.modify(item, nbt -> {
                 for (Map.Entry<String, String> entry : nbtStrings.entrySet()) {

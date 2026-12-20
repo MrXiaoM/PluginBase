@@ -88,6 +88,7 @@ public class Util {
             }
         } catch (Throwable ignored) {
         }
+        ItemStackUtil.init(plugin);
         if (plugin.options.adventure()) {
             AdventureUtil.init(plugin);
         }

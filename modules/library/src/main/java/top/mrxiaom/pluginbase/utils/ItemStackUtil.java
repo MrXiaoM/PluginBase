@@ -1,6 +1,9 @@
 package top.mrxiaom.pluginbase.utils;
 
 import com.google.common.collect.Lists;
+import de.tr7zw.changeme.nbtapi.NBT;
+import de.tr7zw.changeme.nbtapi.iface.ReadWriteNBT;
+import de.tr7zw.changeme.nbtapi.utils.MinecraftVersion;
 import net.kyori.adventure.text.Component;
 import org.bukkit.*;
 import org.bukkit.enchantments.Enchantment;
@@ -56,6 +59,16 @@ public class ItemStackUtil {
             9,/* 10, 11, 12, 13, 14, 15, 16, */17,
             18, 19, 20, 21, 22, 23, 24, 25, 26
     };
+    private static boolean supportTooltipDisplay = false;
+
+    protected static void init(BukkitPlugin plugin) {
+        try {
+            String input = "minecraft:stone[minecraft:tooltip_display={split_lines:false}]";
+            Bukkit.getItemFactory().createItemStack(input);
+            supportTooltipDisplay = true;
+        } catch (Throwable ignored) {
+        }
+    }
 
     /**
      * 序列化物品为字符串
@@ -286,6 +299,19 @@ public class ItemStackUtil {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    /**
+     * 设置物品描述是否自动换行
+     * @param item 物品
+     * @param value 是否自动换行
+     */
+    public static void setTooltipSplitLines(ItemStack item, boolean value) {
+        if (!supportTooltipDisplay) return;
+        NBT.modifyComponents(item, nbt -> {
+            ReadWriteNBT tooltipDisplay = nbt.getOrCreateCompound("minecraft:tooltip_display");
+            tooltipDisplay.setBoolean("split_lines", value);
+        });
     }
 
     public static ItemStack buildFrameItem(Material material) {
